@@ -4,13 +4,19 @@ from pathlib import Path
 from futoshiki.instance import load_instance
 from futoshiki.encoding import encode_futoshiki_instance
 from futoshiki.dimacs import to_dimacs
+from futoshiki.solver import solve
+
 
 def main():
-    parser = argparse.ArgumentParser(description="Encode a Futoshiki puzzle into DIMACS CNF.")
+    parser = argparse.ArgumentParser(description="Solve Futoshiki puzzle using Glucose.")
 
     parser.add_argument("input", type=Path, help="Path to a Futoshiki instance file")
 
     parser.add_argument("-o", "--output", type=Path, help="Path to the output DIMACS CNF file")
+
+    parser.add_argument("--solver", default="glucose", help="Path to Glucose executable")
+
+    parser.add_argument("--cnf-only", action="store_true", help="Generate DIMACS CNF without solving")
 
     args = parser.parse_args()
 
@@ -27,10 +33,22 @@ def main():
         if args.output:
             args.output.write_text(dimacs, encoding="utf-8")
             print(f"CNF written to {args.output}")
-        else:
-            print(dimacs, end="")
+        if args.cnf_only:
+            if not args.output:
+                print(dimacs, end="")
+            return
 
-    except (ValueError, OSError) as error:
+        result = solve(dimacs, args.solver)
+
+        if result.satisfiable:
+            print("SATISFIABLE")
+            print(result.model)
+        else:
+            print("UNSATISFIABLE")
+
+        print(f"Solver time: {result.elapsed_time:.6f} s")
+
+    except (ValueError, OSError, RuntimeError) as error:
         parser.error(str(error))
 
 if __name__ == "__main__":
