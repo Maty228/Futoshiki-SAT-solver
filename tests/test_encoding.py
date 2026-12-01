@@ -1,7 +1,8 @@
 import unittest
 from operator import truediv
 
-from futoshiki.encoding import variable_id, encode_cells, exactly_one, encode_columns, encode_rows, encode_inequalities, encode_inequality
+from futoshiki.encoding import (variable_id, encode_cells, exactly_one, encode_columns, encode_rows,
+                                encode_inequalities, encode_inequality, encode_givens, encode_futoshiki)
 
 
 def board_assignment(board):
@@ -210,6 +211,77 @@ class TestInequalityEncoding(unittest.TestCase):
     def test_invalid_operator(self):
         with self.assertRaises(ValueError):
             encode_inequality(3, 0, 0, "=", 0, 1)
+
+
+class TestGivensEncoding(unittest.TestCase):
+    def test_givens(self):
+        givens = [(0, 0, 1), (1, 1, 3)]
+
+        self.assertEqual(encode_givens(3, givens), [[1], [15]])
+
+    def test_invalid_given(self):
+        with self.assertRaises(ValueError):
+            encode_givens(3, [(0, 0, 4)])
+
+
+class TestFutoshikiEncoding(unittest.TestCase):
+
+    def test_invalid_grid_size(self):
+        with self.assertRaises(ValueError):
+            encode_futoshiki(0, [], [])
+
+    def test_complete_encoding(self):
+        n = 3
+        givens = [(0, 0, 1), (1, 1, 3)]
+
+        inequalities = [
+            (0, 0, "<", 0, 1),
+            (0, 2, ">", 1, 2),
+        ]
+
+        clauses = encode_futoshiki(n, givens, inequalities)
+
+        # Base constraints + givens + inequalities
+        expected = 108 + 2 + 2*6
+        self.assertEqual(len(clauses), expected)
+
+        # All variable IDs must be within the valid range
+
+        self.assertTrue(all(
+            1 <= abs(literal) <= n ** 3
+            for clause in clauses
+            for literal in clause
+        ))
+
+    def test_valid_solution(self):
+        board = [
+            [1, 2, 3],
+            [2, 3, 1],
+            [3, 1, 2],
+        ]
+
+        givens = [(0, 0, 1), (1, 1, 3)]
+        inequalities = [
+            (0, 0, "<", 0, 1),
+            (0, 2, ">", 1, 2),
+        ]
+
+        clauses = encode_futoshiki(3, givens, inequalities)
+
+        self.assertTrue(satisfies(clauses, board_assignment(board)))
+
+    def test_violated_solution(self):
+        board = [
+            [1, 2, 3],
+            [2, 3, 1],
+            [3, 1, 2],
+        ]
+
+        givens = [(0, 0, 2)]
+
+        clauses = encode_futoshiki(3, givens, [])
+
+        self.assertFalse(satisfies(clauses, board_assignment(board)))
 
 
 if __name__ == '__main__':

@@ -89,3 +89,33 @@ def encode_inequalities(n: int, inequalities: list[tuple[int, int, str, int, int
         clauses.extend(encode_inequality(n, row1, col1, operator, row2, col2))
 
     return clauses
+
+
+def encode_givens(n: int, givens: list[tuple[int, int, int]]) -> list[list[int]]:
+    """Encode predefined cell values as unit clauses."""
+
+    clauses = []
+
+    for row, col, value in givens:
+        if not (0 <= row < n and 0 <= col < n and 1 <= value <= n):
+            raise ValueError(f"Invalid given: ({row}, {col}, {value})")
+
+        clauses.append([variable_id(row, col, value, n)])
+
+    return clauses
+
+def encode_futoshiki(n: int, givens: list[tuple[int, int, int]], inequalities: list[tuple[int, int, str, int ,int]]) -> list[list[int]]:
+    """Encode a complete Futoshiki puzzle into CNF."""
+    if n < 1:
+        raise ValueError("Grid size must be positive")
+
+    clauses = []
+
+    clauses.extend(encode_cells(n))
+    clauses.extend(encode_rows(n))
+    clauses.extend(encode_columns(n))
+    clauses.extend(encode_givens(n, givens))
+    clauses.extend(encode_inequalities(n, inequalities))
+
+    return clauses
+
