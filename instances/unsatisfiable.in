@@ -1,0 +1,5 @@
+# Unsatisfiable: two identical values in the same row
+size 2
+
+given 0 0 1
+given 0 1 1

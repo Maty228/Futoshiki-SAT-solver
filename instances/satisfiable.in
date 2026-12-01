@@ -1,0 +1,9 @@
+# Small satisfiable Futoshiki puzzle
+size 3
+
+given 0 0 1
+given 1 1 3
+
+ineq 0 0 < 0 1
+ineq 0 2 > 1 2
+ineq 0 1 < 1 1

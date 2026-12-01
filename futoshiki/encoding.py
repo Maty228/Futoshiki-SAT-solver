@@ -1,5 +1,5 @@
 from itertools import combinations
-
+from .instance import FutoshikiInstance
 def variable_id(row: int, col: int, value: int, n: int) -> int:
     """Return the SAT variable ID for a cell and its value."""
     return (row * n + col) * n + value
@@ -118,4 +118,10 @@ def encode_futoshiki(n: int, givens: list[tuple[int, int, int]], inequalities: l
     clauses.extend(encode_inequalities(n, inequalities))
 
     return clauses
+
+
+
+def encode_futoshiki_instance(instance: FutoshikiInstance) -> list[list[int]]:
+    """Encode a FutoshikiInstance into CNF."""
+    return encode_futoshiki(instance.size, instance.givens, instance.inequalities)
 
