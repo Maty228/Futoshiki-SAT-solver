@@ -2,7 +2,8 @@ import unittest
 from operator import truediv
 
 from futoshiki.encoding import (variable_id, encode_cells, exactly_one, encode_columns, encode_rows,
-                                encode_inequalities, encode_inequality, encode_givens, encode_futoshiki)
+                                encode_inequalities, encode_inequality, encode_givens, encode_futoshiki,
+                                decode_variable_id)
 
 
 def board_assignment(board):
@@ -283,6 +284,28 @@ class TestFutoshikiEncoding(unittest.TestCase):
 
         self.assertFalse(satisfies(clauses, board_assignment(board)))
 
+    def test_decode_variables(self):
+        self.assertEqual(decode_variable_id(1, 3), (0, 0, 1))
+        self.assertEqual(decode_variable_id(5, 3), (0, 1, 2))
+        self.assertEqual(decode_variable_id(15, 3), (1, 1, 3))
+        self.assertEqual(decode_variable_id(27, 3), (2, 2, 3))
+
+    def test_invalid_variable_id(self):
+        for variable in (0, -1, 28):
+            with self.assertRaises(ValueError):
+                decode_variable_id(variable, 3)
+
+    def test_invalid_decode_size(self):
+        with self.assertRaises(ValueError):
+            decode_variable_id(1, 0)
+
+    def test_variable_mapping(self):
+        for n in (1, 2, 3, 5, 10):
+            for row in range(n):
+                for col in range(n):
+                    for value in range(1, n+1):
+                        variable = variable_id(row, col, value, n)
+                        self.assertEqual(decode_variable_id(variable, n), (row, col, value))
 
 if __name__ == '__main__':
     unittest.main()

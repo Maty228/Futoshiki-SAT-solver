@@ -4,6 +4,22 @@ def variable_id(row: int, col: int, value: int, n: int) -> int:
     """Return the SAT variable ID for a cell and its value."""
     return (row * n + col) * n + value
 
+def decode_variable_id(variable: int, n: int) -> tuple[int, int, int]:
+    """Convert a SAT variable ID back to its row, column and value."""
+    if n < 1:
+        raise ValueError(f"Grid size must be positive")
+
+    if not 1 <= variable <= n ** 3:
+        raise ValueError(f"Invalid variable ID: {variable}")
+
+    index = variable - 1
+
+    row = index // (n * n)
+    col = (index // n) % n
+    value = index % n +1
+
+    return row, col, value
+
 def exactly_one(variables: list[int]) -> list[list[int]]:
     """Encode exactly one true variable using pairwise constraints."""
     clauses = []

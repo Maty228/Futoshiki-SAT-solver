@@ -5,6 +5,7 @@ from futoshiki.instance import load_instance
 from futoshiki.encoding import encode_futoshiki_instance
 from futoshiki.dimacs import to_dimacs
 from futoshiki.solver import solve
+from futoshiki.solution import decode_solution, validate_solution, format_solution
 
 
 def main():
@@ -41,8 +42,11 @@ def main():
         result = solve(dimacs, args.solver)
 
         if result.satisfiable:
+            board = decode_solution(result.model, instance.size)
+            if not validate_solution(board, instance):
+                raise RuntimeError("Decoded solution is invalid")
             print("SATISFIABLE")
-            print(result.model)
+            print(format_solution(board))
         else:
             print("UNSATISFIABLE")
 

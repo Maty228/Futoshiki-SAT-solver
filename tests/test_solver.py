@@ -6,6 +6,7 @@ from futoshiki.solver import parse_model, solve
 from futoshiki.instance import load_instance
 from futoshiki.encoding import encode_futoshiki_instance
 from futoshiki.dimacs import to_dimacs
+from futoshiki.solution import decode_solution, validate_solution
 
 
 class TestModelParser(unittest.TestCase):
@@ -53,6 +54,9 @@ class TestGlucoseSolver(unittest.TestCase):
 
         self.assertTrue(result.satisfiable)
         self.assertTrue(result.model)
+
+        board = decode_solution(result.model, instance.size)
+        self.assertTrue(validate_solution(board, instance))
 
     def test_unsatisfiable_instance(self):
         root = Path(__file__).resolve().parent.parent
