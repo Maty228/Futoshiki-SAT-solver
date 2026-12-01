@@ -4,9 +4,8 @@ from pathlib import Path
 from futoshiki.instance import load_instance
 from futoshiki.encoding import encode_futoshiki_instance
 from futoshiki.dimacs import to_dimacs
-from futoshiki.solver import solve
+from futoshiki.solver import solve, extract_statistics
 from futoshiki.solution import decode_solution, validate_solution, format_solution
-
 
 def main():
     parser = argparse.ArgumentParser(description="Solve Futoshiki puzzle using Glucose.")
@@ -18,6 +17,8 @@ def main():
     parser.add_argument("--solver", default="glucose", help="Path to Glucose executable")
 
     parser.add_argument("--cnf-only", action="store_true", help="Generate DIMACS CNF without solving")
+
+    parser.add_argument("--stats", action="store_true", help="Display SAT solver statistics")
 
     args = parser.parse_args()
 
@@ -50,7 +51,14 @@ def main():
         else:
             print("UNSATISFIABLE")
 
-        print(f"Solver time: {result.elapsed_time:.6f} s")
+        if args.stats:
+            print("\nEncoding statistics:")
+            print(f"Variables: {instance.size ** 3}")
+            print(f"Clauses: {len(clauses)}")
+            print(f"Solver elapsed time: {result.elapsed_time:.6f} s")
+
+            print("\nGlucose statistics:")
+            print(extract_statistics(result.output))
 
     except (ValueError, OSError, RuntimeError) as error:
         parser.error(str(error))

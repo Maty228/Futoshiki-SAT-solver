@@ -50,3 +50,14 @@ def solve(dimacs: str, executable: str="glucose") -> SolverResult:
 
     raise RuntimeError(f"Glucose failed with exit code {process.returncode}:\n{process.stderr}\n{process.stdout}")
 
+
+def extract_statistics(output: str) -> str:
+    """Extract statistics and information from Glucose output."""
+
+    lines = []
+
+    for line in output.splitlines():
+        if line.startswith("c ") or line == "c":
+            lines.append(line)
+
+    return "\n".join(lines)

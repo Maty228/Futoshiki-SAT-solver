@@ -2,7 +2,7 @@ import unittest
 import shutil
 from pathlib import Path
 
-from futoshiki.solver import parse_model, solve
+from futoshiki.solver import parse_model, solve, extract_statistics
 from futoshiki.instance import load_instance
 from futoshiki.encoding import encode_futoshiki_instance
 from futoshiki.dimacs import to_dimacs
@@ -70,3 +70,30 @@ class TestGlucoseSolver(unittest.TestCase):
 
         self.assertFalse(result.satisfiable)
         self.assertEqual(result.model, [])
+
+class TestStatistics(unittest.TestCase):
+    def test_extract_statistics(self):
+        output = """
+c Number of variables: 3
+c Conflicts: 12
+c CPU time: 0.01 s
+s SATISFIABLE
+v 1 -2 3 0
+    """
+
+        expected = """c Number of variables: 3
+c Conflicts: 12
+c CPU time: 0.01 s
+""".strip()
+
+        self.assertEqual(extract_statistics(output), expected)
+
+    def test_no_statistics(self):
+        output = "s SATISFIABLE\nv 1 -2 3 0\n"
+
+        self.assertEqual(extract_statistics(output), "")
+
+    def test_unsat_statistics(self):
+        output = "c conclicts: 5\ns UNSATISFIABLE\n"
+
+        self.assertEqual(extract_statistics(output), "c conclicts: 5")
