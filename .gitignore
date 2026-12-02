@@ -226,3 +226,7 @@ __pycache__/
 .idea/
 .DS_Store
 *.cnf
+
+outputs/
+experiments/results/
+experiments/generated
