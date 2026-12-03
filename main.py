@@ -9,16 +9,12 @@ from futoshiki.solution import decode_solution, validate_solution, format_soluti
 
 def main():
     parser = argparse.ArgumentParser(description="Solve Futoshiki puzzle using Glucose.")
-
     parser.add_argument("input", type=Path, help="Path to a Futoshiki instance file")
-
     parser.add_argument("-o", "--output", type=Path, help="Path to the output DIMACS CNF file")
-
     parser.add_argument("--solver", default="glucose", help="Path to Glucose executable")
-
     parser.add_argument("--cnf-only", action="store_true", help="Generate DIMACS CNF without solving")
-
     parser.add_argument("--stats", action="store_true", help="Display SAT solver statistics")
+    parser.add_argument("--encoding", choices=["pairwise", "optimized"], default="pairwise", help="CNF encoding to use (default: pairwise)")
 
     args = parser.parse_args()
 
@@ -27,7 +23,7 @@ def main():
         instance = load_instance(args.input)
 
         # Encode it into SAT
-        clauses = encode_futoshiki_instance(instance)
+        clauses = encode_futoshiki_instance(instance, args.encoding)
 
         # Convert the clauses to DIMACS
         dimacs = to_dimacs(clauses, instance.size ** 3)
@@ -53,11 +49,13 @@ def main():
 
         if args.stats:
             print("\nEncoding statistics:")
+            print(f"Encoding: {args.encoding}")
             print(f"Variables: {instance.size ** 3}")
+            print(f"Literals: {sum(len(clause) for clause in clauses)}")
             print(f"Clauses: {len(clauses)}")
-            print(f"Solver elapsed time: {result.elapsed_time:.6f} s")
 
-            print("\nGlucose statistics:")
+            print("\nSolver statistics:")
+            print(f"Elapsed time: {result.elapsed_time:.6f} s")
             print(extract_statistics(result.output))
 
     except (ValueError, OSError, RuntimeError) as error:

@@ -30,7 +30,7 @@ CONFIGURATIONS = {
     ]
 }
 
-CSV_FIELDS = ["instance", "size", "givens", "inequalities", "seed", "variables", "clauses", "encoding_time", "solver_time", "cpu_time", "status"]
+CSV_FIELDS = ["instance", "size", "givens", "inequalities", "seed", "encoding", "variables", "clauses", "literals", "encoding_time", "solver_time", "cpu_time", "status"]
 
 def extract_cpu_time(output: str) -> float | None:
     """Read Glucose's reported CPU time in seconds."""
@@ -46,15 +46,16 @@ def extract_cpu_time(output: str) -> float | None:
                     pass
     return None
 
-def benchmark_instance(instance_path: Path, solver: str, timeout: float) -> dict:
+def benchmark_instance(instance_path: Path, solver: str, timeout: float, encoding: str = "pairwise") -> dict:
     """Encode, solve and validate one puzzle."""
     instance = parse_instance(instance_path.read_text(encoding="utf-8"))
 
     start = time.perf_counter()
 
-    clauses = encode_futoshiki_instance(instance)
+    clauses = encode_futoshiki_instance(instance, encoding)
     num_variables = instance.size ** 3
     num_clauses = len(clauses)
+    num_literals = sum(len(clause) for clause in clauses)
 
     dimacs = to_dimacs(clauses, num_variables)
 
@@ -63,8 +64,10 @@ def benchmark_instance(instance_path: Path, solver: str, timeout: float) -> dict
     del clauses
 
     result = {
+        "encoding": encoding,
         "variables": num_variables,
         "clauses": num_clauses,
+        "literals": num_literals,
         "encoding_time": encoding_time,
         "solver_time": None,
         "cpu_time": None,
@@ -128,7 +131,7 @@ def generate_cases(start_size: int, max_size: int, step: int, seeds: int, profil
 def run_benchmark(args: argparse.Namespace) -> None:
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
 
-    directory = Path(__file__).resolve().parent / "results" / f"{timestamp}_{args.profile}"
+    directory = Path(__file__).resolve().parent / "results" / f"{timestamp}_{args.profile}_{args.encoding}"
     directory.mkdir(parents=True)
     results_path = directory / "results.csv"
 
@@ -145,13 +148,16 @@ def run_benchmark(args: argparse.Namespace) -> None:
         for n, givens, inequalities, seed in cases:
             path = directory / f"random_{n}_{givens}_{inequalities}_{seed}.in"
             path.write_text(generate_instance(n, givens, inequalities, seed), encoding="utf-8")
+
             print(f"Testing {path.name}...", end="", flush=True)
-            result = benchmark_instance(path, args.solver, args.timeout)
+            result = benchmark_instance(path, args.solver, args.timeout, args.encoding)
+
             writer.writerow({"instance": path.name, "size": n, "givens": givens, "inequalities": inequalities, "seed": seed, **result})
             file.flush()
 
             status, cpu_time = result["status"], result["cpu_time"]
             print(f"{status}, elapsed: {result['solver_time']:.3f} s, cpu time: {cpu_time} s")
+
             if status == "TIMEOUT":
                 continue
             if status != "SAT" or cpu_time is None:
@@ -181,6 +187,7 @@ def main():
     parser.add_argument("--timeout", type=float, default=60.0, help="Solver timeout in seconds")
     parser.add_argument("--solver", default="glucose")
     parser.add_argument("--keep-going", action="store_true", help="Test all cases even after reaching the target.")
+    parser.add_argument("--encoding", choices=["pairwise", "optimized"], default="pairwise", help="CNF encoding to use.")
 
 
     args = parser.parse_args()
