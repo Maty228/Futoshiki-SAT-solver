@@ -73,17 +73,22 @@ class TestGlucoseSolver(unittest.TestCase):
 
 class TestStatistics(unittest.TestCase):
     def test_extract_statistics(self):
-        output = """
-c Number of variables: 3
-c Conflicts: 12
-c CPU time: 0.01 s
+        output = """c Number of variables: 3
+c restarts : 1 (12 conflicts in avg)
+c conflicts : 12 (100 /sec)
+c decisions : 20 (0.00 % random)
+c propagations : 50 (500 /sec)
+c CPU time : 0.01 s
 s SATISFIABLE
 v 1 -2 3 0
-    """
+""".strip()
 
-        expected = """c Number of variables: 3
-c Conflicts: 12
-c CPU time: 0.01 s
+        expected = """
+CPU time: 0.01 s
+Restarts: 1
+Conflicts: 12
+Decisions: 20
+Propagations: 50
 """.strip()
 
         self.assertEqual(extract_statistics(output), expected)
@@ -94,6 +99,15 @@ c CPU time: 0.01 s
         self.assertEqual(extract_statistics(output), "")
 
     def test_unsat_statistics(self):
-        output = "c conclicts: 5\ns UNSATISFIABLE\n"
+        output = """c conflicts : 0 (0 /sec)
+c decisions : 0 (nan % random)
+c CPU time : 0.001 s
+s UNSATISFIABLE
+""".strip()
 
-        self.assertEqual(extract_statistics(output), "c conclicts: 5")
+        expected = """CPU time: 0.001 s
+Conflicts: 0
+Decisions: 0
+""".strip()
+
+        self.assertEqual(extract_statistics(output), expected)

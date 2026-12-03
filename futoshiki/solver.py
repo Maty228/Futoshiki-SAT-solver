@@ -52,12 +52,30 @@ def solve(dimacs: str, executable: str="glucose") -> SolverResult:
 
 
 def extract_statistics(output: str) -> str:
-    """Extract statistics and information from Glucose output."""
+    """Extract the most relevant final solver statistics."""
 
-    lines = []
+    fields = {
+        "cpu time": "CPU time",
+        "restarts": "Restarts",
+        "conflicts": "Conflicts",
+        "decisions": "Decisions",
+        "propagations": "Propagations",
+    }
+
+    statistics = {}
 
     for line in output.splitlines():
-        if line.startswith("c ") or line == "c":
-            lines.append(line)
+        if not line.startswith("c "):
+            continue
 
-    return "\n".join(lines)
+        name, separator, value = line[2:].partition(":")
+        name = name.strip().lower()
+
+        if separator and name in fields:
+            statistics[name] = value.split("(", 1)[0].strip()
+
+    return "\n".join(
+        f"{label}: {statistics[name]}"
+        for name, label in fields.items()
+        if name in statistics
+    )
